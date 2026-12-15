@@ -93,20 +93,24 @@
     "@uiowa/digit-only": {
       "projectType": "library",
       "root": "projects/uiowa/digit-only",
-      "sourceRoot": "projects/uiowa/digit-only/src",
+      "sourceRoot": "projects/uiowa/digit-only",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "production": {
               "tsConfig": "projects/uiowa/digit-only/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/uiowa/digit-only/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "tsConfig": "projects/uiowa/digit-only/tsconfig.lib.json",
+            "outputPath": "dist/uiowa/digit-only"
+          }
         }
       }
     }

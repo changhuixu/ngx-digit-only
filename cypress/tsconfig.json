@@ -1,8 +1,6 @@
 {
   "compilerOptions": {
     "strict": true,
-    "baseUrl": "../node_modules",
-    "target": "es5",
     "lib": ["es2018", "dom"],
     "types": ["cypress"]
   },
