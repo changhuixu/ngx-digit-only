@@ -150,8 +150,78 @@ export class DigitOnlyDirective {
     const numericValue = Number(normalizedValue);
     return (
       Number.isNaN(numericValue) ||
-      (numericValue >= this.min() && numericValue <= this.max())
+      this.isInRangeOrCanBeExtended(candidate, numericValue)
     );
+  }
+
+  private isInRangeOrCanBeExtended(
+    value: string,
+    numericValue: number
+  ): boolean {
+    const min = this.min();
+    const max = this.max();
+    if (min > max) {
+      return false;
+    }
+
+    if (numericValue >= min && numericValue <= max) {
+      return true;
+    }
+
+    const sign = this.negativeSign();
+    const isNegative = this.allowNegatives() && value.startsWith(sign);
+    if (
+      (!isNegative && numericValue > max) ||
+      (isNegative && numericValue < min)
+    ) {
+      return false;
+    }
+
+    const separator = this.decimalSeparator();
+    const separatorIndex =
+      this.decimal() && separator ? value.indexOf(separator) : -1;
+    if (separatorIndex !== -1) {
+      const fractionalDigits =
+        value.length - separatorIndex - separator.length;
+      const step = 10 ** -fractionalDigits;
+      const lower = isNegative ? numericValue - step : numericValue;
+      const upper = isNegative ? numericValue : numericValue + step;
+      return isNegative
+        ? min <= upper && max > lower
+        : min < upper && max >= lower;
+    }
+
+    if (this.decimal() && separator) {
+      const lower = isNegative ? numericValue - 1 : numericValue;
+      const upper = isNegative ? numericValue : numericValue + 1;
+      const canAddDecimal = isNegative
+        ? min <= upper && max > lower
+        : min < upper && max >= lower;
+      if (canAddDecimal) {
+        return true;
+      }
+    }
+
+    if (!isNegative && numericValue === 0) {
+      return false;
+    }
+
+    let scale = 10;
+    for (let digits = 0; digits < 309; digits++) {
+      const scaledValue = numericValue * scale;
+      const lower = isNegative ? scaledValue - (scale - 1) : scaledValue;
+      const upper = isNegative ? scaledValue : lower + scale - 1;
+      if (lower <= max && upper >= min) {
+        return true;
+      }
+
+      if ((!isNegative && lower > max) || (isNegative && upper < min)) {
+        return false;
+      }
+      scale *= 10;
+    }
+
+    return false;
   }
 
   private matchesPattern(value: string): boolean {

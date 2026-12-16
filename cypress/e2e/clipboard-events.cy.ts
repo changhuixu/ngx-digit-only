@@ -1,35 +1,4 @@
-type DigitOnlyInputs = {
-  min: () => number;
-  max: () => number;
-  decimal: () => boolean;
-  pattern: () => unknown;
-};
-
-type AngularDebugWindow = Window & {
-  ng: { getDirectives: (element: Element) => unknown[] };
-};
-
-const getDigitOnlyInputs = (element: HTMLInputElement): DigitOnlyInputs => {
-  const directives = (element.ownerDocument.defaultView as AngularDebugWindow)
-    .ng.getDirectives(element);
-  const directive = directives.find(
-    (candidate): candidate is DigitOnlyInputs =>
-      typeof candidate === 'object' &&
-      candidate !== null &&
-      'min' in candidate &&
-      typeof candidate.min === 'function' &&
-      'max' in candidate &&
-      typeof candidate.max === 'function' &&
-      'decimal' in candidate &&
-      typeof candidate.decimal === 'function' &&
-      'pattern' in candidate &&
-      typeof candidate.pattern === 'function'
-  );
-  if (!directive) {
-    throw new Error('DigitOnlyDirective was not found on the input');
-  }
-  return directive;
-};
+import { getDigitOnlyInputs } from '../support/digit-only-inputs';
 
 describe('Copy & Paste', () => {
   beforeEach(() => {

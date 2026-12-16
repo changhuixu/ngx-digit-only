@@ -3,6 +3,14 @@ describe('Min max', () => {
     cy.visit('');
   });
 
+  it('should allow entering 55 when min is 6 and max is 100', () => {
+    cy.get('#digit-only-min-max-prefix')
+      .type('5')
+      .should('have.value', '5')
+      .type('5')
+      .should('have.value', '55');
+  });
+
   it('should only numbers between 0 and 100', () => {
     cy.get('#digit-only-min-max')
       .type('0')
@@ -43,7 +51,7 @@ describe('Min max', () => {
       .should('have.value', '5')
       .clear()
       .type('100')
-      .should('have.value', '')
+      .should('have.value', '10')
       .clear();
 
     cy.get('#min')
@@ -59,9 +67,9 @@ describe('Min max', () => {
       .type('0')
       .should('have.value', '')
       .type('5')
-      .should('have.value', '')
+      .should('have.value', '5')
       .type('0')
-      .should('have.value', '')
+      .should('have.value', '50')
       .clear()
       .type('850')
       .should('have.value', '850')

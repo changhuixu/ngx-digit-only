@@ -1,3 +1,5 @@
+import { getDigitOnlyInputs } from '../support/digit-only-inputs';
+
 describe('Copy & Paste', () => {
   beforeEach(() => {
     cy.visit('');
@@ -12,11 +14,18 @@ describe('Copy & Paste', () => {
       cancelable: true,
     });
 
-    cy.get('#digit-only-decimal-comma').then(($el) => {
-      $el[0].dispatchEvent(pasteEvent);
-      // should only allow numbers; two decimal places are ignored
-      cy.get('#digit-only-decimal-comma').should('have.value', '1,01');
-    });
+    cy.get<HTMLInputElement>('#digit-only-decimal-comma')
+      .should(($el) => {
+        const directive = getDigitOnlyInputs($el[0]);
+        expect(directive.decimal()).to.equal(true);
+        expect(directive.decimalSeparator()).to.equal(',');
+        expect(directive.pattern()).to.exist;
+      })
+      .then(($el) => {
+        $el[0].dispatchEvent(pasteEvent);
+        // should only allow numbers; two decimal places are ignored
+        cy.get('#digit-only-decimal-comma').should('have.value', '1,01');
+      });
 
     // should move cursor and accept a new digit
     cy.get('#digit-only-decimal-comma')

@@ -42,19 +42,15 @@
 - **v1.8.0**: fix an issue ([#38](/../../issues/38)) when pasting in IE and Edge for the `digitOnly` directive
 
 - **v1.7.0**: the `digitOnly` directive allows model binding to `min`, `max`, and `pattern` properties.
-
   - See demo page for examples.
 
 - **v1.6.0**: the `mask` directive is added to this library.
-
   - See an example below about an input allows `##-####`.
 
 - **v1.5.0**: this directive checks the input `pattern` attribute if set.
-
   - See an example below about an input only allows decimal numbers with precision of 2.
 
 - **v1.3.0**: this directive accepts an attribute for the separator for decimal numbers.
-
   - By default, the separator is a `.`. You can set it to comma when needed.
 
 - **v1.1.0**: this directive accepts an attribute which indicates if the input number allows a decimal point.
@@ -73,15 +69,15 @@ Version 22.0.0 requires `@angular/common` and `@angular/core` v22.0.0 or newer.
 
 ```typescript
 // in your Angular component
-import { DigitOnlyDirective } from "@uiowa/digit-only";
+import { DigitOnlyDirective } from '@uiowa/digit-only';
 
 @Component({
-  selector: "app-digit-only-demos",
+  selector: 'app-digit-only-demos',
   imports: [DigitOnlyDirective, FormsModule],
-  templateUrl: "./digit-only-demos.component.html",
-  styleUrl: "./digit-only-demos.component.css",
+  templateUrl: './digit-only-demos.component.html',
+  styleUrl: './digit-only-demos.component.css',
 })
-export class DigitOnlyDemosComponent {}
+export class DigitOnlyDemos {}
 ```
 
 ```html
@@ -108,7 +104,17 @@ export class DigitOnlyDemosComponent {}
 <input id="currency" type="text" name="currency" inputmode="numeric" pattern="^\d+(\.\d{1,2})?$" placeholder="0.00" digitOnly decimal="true" />
 ```
 
-`digitOnly` applies its numeric pattern and range limits while typing, pasting, and dropping text. When pasted text contains multiple configured decimal separators, they are all removed. `mask` matches the complete value against the input's `pattern` and filters pasted or dropped text as well. Patterns should allow intermediate values users need while typing.
+`digitOnly`:
+
+- Applies its numeric pattern and range limits while typing, pasting, and dropping text.
+- Allows partial values that can still be extended into the configured range.
+- Removes all configured decimal separators when pasted text contains more than one.
+
+`mask`:
+
+- Matches the complete value against the input's `pattern`.
+- Filters pasted or dropped text using that pattern.
+- Patterns should allow intermediate values users need while typing.
 
 ### `mask` directive usage
 

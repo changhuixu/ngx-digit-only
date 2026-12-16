@@ -1,3 +1,5 @@
+import { getDigitOnlyInputs } from '../support/digit-only-inputs';
+
 describe('Copy & Paste', () => {
   beforeEach(() => {
     cy.visit('');
@@ -12,11 +14,17 @@ describe('Copy & Paste', () => {
       cancelable: true,
     });
 
-    cy.get('#digit-only-decimal').then(($el) => {
-      $el[0].dispatchEvent(pasteEvent);
-      // should only allow numbers and a decimal place
-      cy.get('#digit-only-decimal').should('have.value', '123.01');
-    });
+    cy.get<HTMLInputElement>('#digit-only-decimal')
+      .should(($el) => {
+        const directive = getDigitOnlyInputs($el[0]);
+        expect(directive.decimal()).to.equal(true);
+        expect(directive.pattern()).to.exist;
+      })
+      .then(($el) => {
+        $el[0].dispatchEvent(pasteEvent);
+        // should only allow numbers and a decimal place
+        cy.get('#digit-only-decimal').should('have.value', '123.01');
+      });
 
     // should move cursor and accept a new digit
     cy.get('#digit-only-decimal')
