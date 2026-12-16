@@ -17,6 +17,8 @@
 
 ## CHANGELOG
 
+- **v22.0.0**: requires Angular v22.0.0 or newer.
+
 - **v4.0.0**: this package now updated to Angular v19 and uses the style of standalone directive.
 
 - **v3.2.0**(**v2.4.0**): `digitOnly` directive now supports disabling paste events (merges a pull request [#57](/../../pull/49), fixes [#56](/../../issues/56)).
@@ -65,6 +67,8 @@
 npm i @uiowa/digit-only
 ```
 
+Version 22.0.0 requires `@angular/common` and `@angular/core` v22.0.0 or newer.
+
 ## Usage
 
 ```typescript
@@ -103,6 +107,8 @@ export class DigitOnlyDemosComponent {}
 <!-- Digit Only input only allows two decimal places -->
 <input id="currency" type="text" name="currency" inputmode="numeric" pattern="^\d+(\.\d{1,2})?$" placeholder="0.00" digitOnly decimal="true" />
 ```
+
+`digitOnly` applies its numeric pattern and range limits while typing, pasting, and dropping text. When pasted text contains multiple configured decimal separators, they are all removed. `mask` matches the complete value against the input's `pattern` and filters pasted or dropped text as well. Patterns should allow intermediate values users need while typing.
 
 ### `mask` directive usage
 

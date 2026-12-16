@@ -17,6 +17,8 @@
 
 ## CHANGELOG
 
+- **v22.0.0**: requires Angular v22.0.0 or newer.
+
 - **v4.0.0**: this package now updated to Angular v19 and uses the style of standalone directive.
 
 - **v3.2.0**(**v2.4.0**): `digitOnly` directive now supports disabling paste events (merges a pull request [#57](/../../pull/49), fixes [#56](/../../issues/56)).
@@ -64,6 +66,8 @@
 ```shell
 npm i @uiowa/digit-only
 ```
+
+Version 22.0.0 requires `@angular/common` and `@angular/core` v22.0.0 or newer.
 
 ## Usage
 
