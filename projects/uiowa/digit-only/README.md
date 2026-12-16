@@ -104,6 +104,8 @@ export class DigitOnlyDemosComponent {}
 <input id="currency" type="text" name="currency" inputmode="numeric" pattern="^\d+(\.\d{1,2})?$" placeholder="0.00" digitOnly decimal="true" />
 ```
 
+`digitOnly` applies its numeric pattern and range limits while typing, pasting, and dropping text. When pasted text contains multiple configured decimal separators, they are all removed. `mask` matches the complete value against the input's `pattern` and filters pasted or dropped text as well. Patterns should allow intermediate values users need while typing.
+
 ### `mask` directive usage
 
 ```html

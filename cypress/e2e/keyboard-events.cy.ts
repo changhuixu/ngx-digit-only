@@ -10,6 +10,20 @@ describe('Keyboard Typing', () => {
       .clear();
   });
 
+  it('should reject a decimal separator through beforeinput when decimals are disabled', () => {
+    const event = new InputEvent('beforeinput', {
+      data: '.',
+      inputType: 'insertText',
+      bubbles: true,
+      cancelable: true,
+    });
+
+    cy.get('#digit-only').then(($el) => {
+      expect($el[0].dispatchEvent(event)).to.equal(false);
+    });
+    cy.get('#digit-only').should('have.value', '');
+  });
+
   it('should accept control keys', () => {
     cy.get('#digit-only')
       .type('124{leftarrow}3{rightarrow}')

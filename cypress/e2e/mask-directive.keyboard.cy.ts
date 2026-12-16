@@ -30,4 +30,19 @@ describe('Keyboard Typing', () => {
       .should('have.value', '12-0000')
       .clear();
   });
+
+  it('should filter pasted text using the input pattern', () => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', '1a2-000x0');
+    const pasteEvent = new ClipboardEvent('paste', {
+      clipboardData: dt,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    cy.get('#org-dept').then(($el) => {
+      $el[0].dispatchEvent(pasteEvent);
+    });
+    cy.get('#org-dept').should('have.value', '12-0000');
+  });
 });

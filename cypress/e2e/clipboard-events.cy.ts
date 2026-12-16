@@ -1,3 +1,36 @@
+type DigitOnlyInputs = {
+  min: () => number;
+  max: () => number;
+  decimal: () => boolean;
+  pattern: () => unknown;
+};
+
+type AngularDebugWindow = Window & {
+  ng: { getDirectives: (element: Element) => unknown[] };
+};
+
+const getDigitOnlyInputs = (element: HTMLInputElement): DigitOnlyInputs => {
+  const directives = (element.ownerDocument.defaultView as AngularDebugWindow)
+    .ng.getDirectives(element);
+  const directive = directives.find(
+    (candidate): candidate is DigitOnlyInputs =>
+      typeof candidate === 'object' &&
+      candidate !== null &&
+      'min' in candidate &&
+      typeof candidate.min === 'function' &&
+      'max' in candidate &&
+      typeof candidate.max === 'function' &&
+      'decimal' in candidate &&
+      typeof candidate.decimal === 'function' &&
+      'pattern' in candidate &&
+      typeof candidate.pattern === 'function'
+  );
+  if (!directive) {
+    throw new Error('DigitOnlyDirective was not found on the input');
+  }
+  return directive;
+};
+
 describe('Copy & Paste', () => {
   beforeEach(() => {
     cy.visit('');
@@ -45,6 +78,28 @@ describe('Copy & Paste', () => {
     cy.get('#digit-only').clear();
   });
 
+  it('should enforce min and max when pasting', () => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', '101');
+    const pasteEvent = new ClipboardEvent('paste', {
+      clipboardData: dt,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    cy.get<HTMLInputElement>('#digit-only-min-max')
+      .should(($el) => {
+        const directive = getDigitOnlyInputs($el[0]);
+        expect(directive.min()).to.equal(0);
+        expect(directive.max()).to.equal(100);
+      })
+      .then(($el) => {
+        $el[0].focus();
+        $el[0].dispatchEvent(pasteEvent);
+      });
+    cy.get('#digit-only-min-max').should('have.value', '10');
+  });
+
   it('should only allow at most one decimal place in a decimal input element', () => {
     const dt = new DataTransfer();
     dt.setData('text/plain', 'abc1.0s.1');
@@ -54,11 +109,17 @@ describe('Copy & Paste', () => {
       cancelable: true,
     });
 
-    cy.get('#digit-only-decimal').then(($el) => {
-      $el[0].dispatchEvent(pasteEvent);
-      // should only allow numbers; two decimal places are ignored
-      cy.get('#digit-only-decimal').should('have.value', '101');
-    });
+    cy.get<HTMLInputElement>('#digit-only-decimal')
+      .should(($el) => {
+        const directive = getDigitOnlyInputs($el[0]);
+        expect(directive.decimal()).to.equal(true);
+        expect(directive.pattern()).to.exist;
+      })
+      .then(($el) => {
+        $el[0].dispatchEvent(pasteEvent);
+        // A paste with multiple decimal separators drops all of them.
+        cy.get('#digit-only-decimal').should('have.value', '101');
+      });
 
     // should move cursor and accept a new digit
     cy.get('#digit-only-decimal')
@@ -104,6 +165,28 @@ describe('Copy & Paste', () => {
     });
 
     cy.get('#digit-only-decimal').clear();
+  });
+
+  it('should allow a decimal after deleting the existing separator', () => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', '3.4');
+    const pasteEvent = new ClipboardEvent('paste', {
+      clipboardData: dt,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    cy.get('#digit-only-decimal').type('1.2');
+    cy.get<HTMLInputElement>('#digit-only-decimal').then(($el) => {
+      $el[0].setSelectionRange(1, 2);
+      cy.wrap($el).type('{backspace}');
+    });
+    cy.get<HTMLInputElement>('#digit-only-decimal').then(($el) => {
+      $el[0].setSelectionRange(1, 1);
+      $el[0].dispatchEvent(pasteEvent);
+    });
+
+    cy.get('#digit-only-decimal').should('have.value', '13.42');
   });
 
   it('should allow only one decimal place in a decimal input element', () => {

@@ -1,68 +1,132 @@
-import { Directive, ElementRef } from '@angular/core';
+import { computed, Directive, ElementRef, inject, input } from '@angular/core';
+import {
+  isNavigationOrShortcutKey,
+  matchesFullPattern,
+} from './input-validation';
 
 @Directive({
   selector: '[mask]',
   host: {
+    '(beforeinput)': 'onBeforeInput($event)',
     '(keydown)': 'onKeyDown($event)',
+    '(paste)': 'onPaste($event)',
+    '(drop)': 'onDrop($event)',
   },
 })
 export class MaskDirective {
-  private navigationKeys = [
-    'Backspace',
-    'Delete',
-    'Tab',
-    'Escape',
-    'Enter',
-    'Home',
-    'End',
-    'ArrowLeft',
-    'ArrowRight',
-    'Clear',
-    'Copy',
-    'Paste',
-  ];
-  inputElement: HTMLInputElement;
-  regex: RegExp = new RegExp('');
+  readonly pattern = input('');
 
-  constructor(public el: ElementRef) {
-    this.inputElement = el.nativeElement;
-  }
+  private readonly regex = computed(() => {
+    const pattern = this.pattern();
+    return pattern ? new RegExp(pattern) : null;
+  });
 
-  ngOnInit(): void {
-    this.regex = new RegExp(this.inputElement.pattern);
-  }
+  private readonly el = inject(ElementRef<HTMLInputElement>);
+  inputElement = this.el.nativeElement;
 
-  onKeyDown(e: KeyboardEvent) {
-    if (
-      this.navigationKeys.indexOf(e.key) > -1 || // Allow: navigation keys: backspace, delete, arrows etc.
-      ((e.key === 'a' || e.code === 'KeyA') && e.ctrlKey === true) || // Allow: Ctrl+A
-      ((e.key === 'c' || e.code === 'KeyC') && e.ctrlKey === true) || // Allow: Ctrl+C
-      ((e.key === 'v' || e.code === 'KeyV') && e.ctrlKey === true) || // Allow: Ctrl+V
-      ((e.key === 'x' || e.code === 'KeyX') && e.ctrlKey === true) || // Allow: Ctrl+X
-      ((e.key === 'a' || e.code === 'KeyA') && e.metaKey === true) || // Allow: Cmd+A (Mac)
-      ((e.key === 'c' || e.code === 'KeyC') && e.metaKey === true) || // Allow: Cmd+C (Mac)
-      ((e.key === 'v' || e.code === 'KeyV') && e.metaKey === true) || // Allow: Cmd+V (Mac)
-      ((e.key === 'x' || e.code === 'KeyX') && e.metaKey === true) // Allow: Cmd+X (Mac)
-    ) {
-      // let it happen, don't do anything
+  onBeforeInput(event: InputEvent): void {
+    if (!event.inputType.startsWith('insert')) {
       return;
     }
 
-    const newValue = this.forecastValue(e.key);
-    if (!this.regex.test(newValue)) {
-      e.preventDefault();
+    const text = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
+    if (!text) {
+      return;
+    }
+
+    const [start, end] = this.getSelectionRange();
+    if (!this.canInsertText(text, start, end)) {
+      event.preventDefault();
     }
   }
 
-  private forecastValue(key: string): string {
-    const selectionStart = this.inputElement.selectionStart ?? 0;
-    const selectionEnd = this.inputElement.selectionEnd ?? 0;
-    const oldValue = this.inputElement.value;
-    const selection = oldValue.substring(selectionStart, selectionEnd);
-    return selection
-      ? oldValue.replace(selection, key)
-      : oldValue.substring(0, selectionStart) +
-          key +
-          oldValue.substring(selectionStart);
+  onKeyDown(event: KeyboardEvent): void {
+    if (isNavigationOrShortcutKey(event)) {
+      return;
+    }
+
+    const [start, end] = this.getSelectionRange();
+    if (!this.canInsertText(event.key, start, end)) {
+      event.preventDefault();
+    }
+  }
+
+  onPaste(event: ClipboardEvent): void {
+    const pastedText =
+      event.clipboardData?.getData('text/plain') ??
+      event.clipboardData?.getData('text') ??
+      '';
+    this.insertFilteredText(pastedText);
+    event.preventDefault();
+  }
+
+  onDrop(event: DragEvent): void {
+    const droppedText =
+      event.dataTransfer?.getData('text/plain') ??
+      event.dataTransfer?.getData('text') ??
+      '';
+    this.inputElement.focus();
+    this.insertFilteredText(droppedText);
+    event.preventDefault();
+  }
+
+  private canInsertText(text: string, start: number, end: number): boolean {
+    const value = this.inputElement.value;
+    let candidate = value.slice(0, start) + value.slice(end);
+    let cursor = start;
+    const regex = this.regex();
+
+    for (const character of text) {
+      const nextValue =
+        candidate.slice(0, cursor) + character + candidate.slice(cursor);
+      if (!matchesFullPattern(regex, nextValue)) {
+        return false;
+      }
+
+      candidate = nextValue;
+      cursor += character.length;
+    }
+
+    return true;
+  }
+
+  private insertFilteredText(text: string): void {
+    const inputElement = this.inputElement;
+    const [start, end] = this.getSelectionRange();
+    const maxLength = inputElement.maxLength;
+    let candidate =
+      inputElement.value.slice(0, start) + inputElement.value.slice(end);
+    let cursor = start;
+    let insertedText = '';
+    const regex = this.regex();
+
+    for (const character of text) {
+      const nextValue =
+        candidate.slice(0, cursor) + character + candidate.slice(cursor);
+      if (
+        (maxLength > 0 && nextValue.length > maxLength) ||
+        !matchesFullPattern(regex, nextValue)
+      ) {
+        continue;
+      }
+
+      candidate = nextValue;
+      cursor += character.length;
+      insertedText += character;
+    }
+
+    if (!insertedText) {
+      return;
+    }
+
+    inputElement.setRangeText(insertedText, start, end, 'end');
+    inputElement.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  private getSelectionRange(): [number, number] {
+    const start =
+      this.inputElement.selectionStart ?? this.inputElement.value.length;
+    const end = this.inputElement.selectionEnd ?? start;
+    return [start, end];
   }
 }
