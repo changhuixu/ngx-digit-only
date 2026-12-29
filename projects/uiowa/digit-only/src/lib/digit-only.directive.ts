@@ -142,12 +142,20 @@ export class DigitOnlyDirective {
       return false;
     }
 
+    // Normalize the configured leading negative sign for numeric checks only.
+    const hasNegativeSign =
+      this.allowNegatives() && !!sign && candidate.startsWith(sign);
+    const unsignedValue = hasNegativeSign
+      ? candidate.slice(sign.length)
+      : candidate;
     const decimalSeparator = this.decimalSeparator();
     const normalizedValue =
       this.decimal() && decimalSeparator
-        ? candidate.replace(decimalSeparator, '.')
-        : candidate;
-    const numericValue = Number(normalizedValue);
+        ? unsignedValue.replace(decimalSeparator, '.')
+        : unsignedValue;
+    const numericValue = Number(
+      hasNegativeSign ? '-' + normalizedValue : normalizedValue
+    );
     return (
       Number.isNaN(numericValue) ||
       this.isInRangeOrCanBeExtended(candidate, numericValue)
