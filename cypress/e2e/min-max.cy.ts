@@ -32,6 +32,28 @@ describe('Min max', () => {
       .clear();
   });
 
+  it('should apply min and max to a custom negative sign', () => {
+    cy.get('#digit-only-min-max-custom-sign')
+      .type('−1')
+      .type('0')
+      .should('have.value', '−10')
+      .clear()
+      .type('−1')
+      .type('1')
+      .should('have.value', '−1');
+  });
+
+  it('should apply decimal bounds with a custom negative sign and separator', () => {
+    cy.get('#digit-only-min-max-custom-sign-decimal')
+      .type('−10,')
+      .type('5')
+      .should('have.value', '−10,5')
+      .clear()
+      .type('−10,')
+      .type('6')
+      .should('have.value', '−10,');
+  });
+
   it('should change limits on runtime', () => {
     cy.get('#min')
       .clear()
